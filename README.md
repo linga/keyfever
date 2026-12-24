@@ -13,6 +13,9 @@ Die internationale Version von **Tastenfieber**: ein Tipp-Rhythmusspiel für die
 - **Stufe 10 je nach Sprache:** Ä Ö Ü ß (DE), Tricky letters Q X Z J (EN), É È À Ç (FR), La Ñ (ES).
 - **Stufe 9 „Große Buchstaben“** nutzt in allen Sprachen zusätzlich Namen, Städte und Länder.
 - **Offline-fähig** (Service Worker) und installierbar (Web-App-Manifest, Icons).
+- **Fingerhaltung:** Vor dem allerersten Level zeigt ein Bild, wo die Finger liegen (später über ✋ auf der Karte).
+- **5 Profi-Level** nach dem Endboss: Sonderzeichen-Sturm, Wortriesen, Zungenbrecher, Tempo-Sprint und Großmeister.
+- **Spielstände sichern und laden** (Startbildschirm unten), z. B. für einen neuen PC. Beim Laden bleiben vorhandene Spieler erhalten.
 - Kleiner Fehler behoben: Im Übungsmodus konnte ein sehr schneller Doppelanschlag eine Taste doppelt zählen.
 
 Spielstände liegen unter dem Schlüssel `keyfever-v1` und sind getrennt von Tastenfieber.

@@ -24,7 +24,7 @@
   ],
   "screenshots": [
     { "src": "screenshots/en-play.png", "sizes": "1366x768", "type": "image/png", "form_factor": "wide", "label": "Keys fly in to the beat" },
-    { "src": "screenshots/en-map.png", "sizes": "1366x768", "type": "image/png", "form_factor": "wide", "label": "13 levels from F and J to the final boss" },
+    { "src": "screenshots/en-map.png", "sizes": "1366x768", "type": "image/png", "form_factor": "wide", "label": "18 levels from F and J to the grandmaster" },
     { "src": "screenshots/en-result.png", "sizes": "1366x768", "type": "image/png", "form_factor": "wide", "label": "Stars, records and a heat map of your keys" }
   ]
 }

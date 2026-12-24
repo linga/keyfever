@@ -96,6 +96,11 @@ select option{background:#1a0840}
 .titlefoot{margin-top:34px;display:flex;gap:18px;justify-content:center;align-items:center;flex-wrap:wrap;font-size:14px;opacity:.8}
 .titlefoot a{color:#fff;opacity:.8}
 .langsel{display:flex;align-items:center;gap:8px;font-weight:700}
+.linkbtn{background:none;border:0;color:#fff;opacity:.85;font:inherit;font-size:14px;text-decoration:underline;cursor:pointer;padding:4px}
+.prohead{grid-column:1/-1;font-size:22px;font-weight:900;font-style:italic;margin:14px 0 -4px;color:#ffd23f;text-shadow:0 0 14px rgba(255,210,63,.5)}
+.stage.pro{border-style:solid;box-shadow:0 0 0 2px rgba(255,210,63,.35) inset}
+.hands{text-align:left;font-size:17px;line-height:1.5;margin:10px auto 0;max-width:640px;padding-left:22px}
+.hands li{margin:4px 0}
 </style>
 </head>
 <body>
@@ -112,8 +117,11 @@ select option{background:#1a0840}
     </div>
     <div class="titlefoot">
       <label class="langsel"><span data-i18n="lang"></span> <select class="langpick"></select></label>
+      <button class="linkbtn" id="bbackup" data-i18n="backup"></button>
+      <button class="linkbtn" id="brestore" data-i18n="restore"></button>
+      <input type="file" id="restorefile" accept=".json,application/json" hidden>
       <a href="privacy.html" target="_blank" rel="noopener" data-i18n="privacy"></a>
-      <span>Humpert Games · v1.0.1</span>
+      <span>Humpert Games · v1.1.0</span>
     </div>
   </section>
 
@@ -130,12 +138,22 @@ select option{background:#1a0840}
     <p class="help" data-i18n-html="help"></p>
     <div id="stages" class="stages"></div>
     <div class="mapfoot">
+      <button id="bhands" data-i18n="bHands"></button>
       <button id="bcalib" data-i18n="bCalib"></button>
       <button id="bwords" data-i18n="bWords"></button>
       <button id="bkeys" data-i18n="bKeys"></button>
       <button id="bswitch" data-i18n="bSwitch"></button>
       <label>🔊 <input type="range" id="vol" min="0" max="1" step="0.05"></label>
       <label class="langsel">🌐 <select class="langpick"></select></label>
+    </div>
+  </section>
+
+  <section id="scr-hands" class="screen modal">
+    <div class="box wide">
+      <h2 data-i18n="handsTitle"></h2>
+      <canvas id="hKb" class="kbc" width="760" height="330"></canvas>
+      <ul class="hands" data-i18n-html="handsTips"></ul>
+      <div class="row"><button id="hGo" class="big primary" data-i18n="handsGo"></button><button id="hBack" class="big" data-i18n="back"></button></div>
     </div>
   </section>
 
@@ -437,12 +455,13 @@ function drawKeyboard(c, x, y, w, o = {}) {
 
 /* ---------- Wörter (kommen aus i18n.js, je nach Sprache) ---------- */
 const splitW = txt => txt.trim().split(/\s+/);
-let NOUNS = [], OTHER = [], PROPER = [], HOME_WORDS = [], WORDS = [], SENTENCES = [], NUMS = [];
+let NOUNS = [], OTHER = [], PROPER = [], HOME_WORDS = [], WORDS = [], SENTENCES = [], NUMS = [], TWISTERS = [];
 function loadWords() {
   NOUNS = splitW(LOC.nouns); OTHER = splitW(LOC.other); PROPER = splitW(LOC.proper);
   HOME_WORDS = LOC.home ? splitW(LOC.home) : [];
   WORDS = [...new Set([...NOUNS, ...OTHER, ...PROPER])];
   SENTENCES = LOC.sentences.slice(); NUMS = LOC.nums.slice();
+  TWISTERS = (LOC.twisters || LANGS.en.twisters).slice();
 }
 /* Passt ein Wort an die aktuelle Tastatur an: Akzente, die es nicht gibt, werden zu normalen Buchstaben
    (é → e), ¡ und ¿ fallen weg, wenn sie fehlen. Unmögliche Wörter → null. */
@@ -500,6 +519,12 @@ const STAGES = [
   { id: 'saetze', mode: 'sentences', bpm: 90, style: 'rock', key: 9, prog: 'c', hue: 290 },
   { id: 'zahlen', mode: 'numbers', bpm: 94, style: 'funk', key: 5, prog: 'd', hue: 140 },
   { id: 'boss', mode: 'boss', bpm: 100, style: 'boss', key: 9, prog: 'minor', hue: 0 },
+  /* Profi-Level */
+  { id: 'profi-zeichen', pro: true, mode: 'symbols', bpm: 96, style: 'funk', key: 2, prog: 'b', hue: 210 },
+  { id: 'profi-lang', pro: true, mode: 'long', bpm: 98, style: 'rock', key: 7, prog: 'a', hue: 120 },
+  { id: 'profi-zunge', pro: true, mode: 'twisters', bpm: 100, style: 'disco', key: 0, prog: 'c', hue: 320 },
+  { id: 'profi-sprint', pro: true, mode: 'sprint', bpm: 120, style: 'pop', key: 5, prog: 'd', hue: 20 },
+  { id: 'meister', pro: true, mode: 'master', bpm: 112, style: 'boss', key: 4, prog: 'minor', hue: 280 },
 ];
 const CUSTOM_STAGE = { id: 'eigene', mode: 'custom', bpm: 84, style: 'disco', key: 0, prog: 'c', hue: 45 };
 function applyStageTexts() {
@@ -703,7 +728,10 @@ function makeGen(stage, diff) {
   const allWords = adaptList(WORDS);
   let capWords = stage.mode === 'boss' ? allWords.filter(w => w[0] !== w[0].toLowerCase()) : [];
   if (stage.mode === 'boss' && capWords.length < 5) capWords = allWords;
-  const SENT = adaptList(SENTENCES), NUMZ = adaptList(NUMS);
+  const SENT = adaptList(SENTENCES), NUMZ = adaptList(NUMS), TWIST = adaptList(TWISTERS);
+  let longWords = [...new Set(adaptList(LOC.long ? splitW(LOC.long) : []).concat(allWords.filter(w => w.length >= 9)))];
+  if (longWords.length < 8) longWords = allWords.filter(w => w.length >= 7);
+  const shortLow = adaptList(NOUNS.concat(OTHER).map(w => w.toLowerCase())).filter(w => w.length >= 2 && w.length <= 6);
   const recent = [];
   const keys = stageKeys(stage);
   const newK = (stage.newCodes || []).map(c => KB.base[c]).join('');
@@ -753,6 +781,21 @@ function makeGen(stage, diff) {
     recent.push(s); if (recent.length > 8) recent.shift();
     return { text: s, step: stepW, gap: [1, 2, 1][diff], isText: true };
   }
+  function fromList(list, fb) {
+    if (!list.length) return fb();
+    let s = pick(list); for (let i = 0; i < 20 && recent.includes(s); i++) s = pick(list);
+    recent.push(s); if (recent.length > 8) recent.shift();
+    return { text: s, step: stepW, gap: [2, 2, 1][diff], isText: true };
+  }
+  /* Sonderzeichen: kleine Muster wie (ja), 50%, #hund, a+b=c – nur was auf der Tastatur geht */
+  function symbols() {
+    const w = () => pick(shortLow.length ? shortLow : ['ab', 'xy']), n = () => randi(1, 99);
+    const T = [() => `(${w()})`, () => `${n()}%`, () => `#${w()}`, () => `${w()}-${w()}`, () => { const a = randi(1, 9), b = randi(1, 9); return `${a}+${b}=${a + b}`; },
+      () => `${n()}/${randi(2, 9)}`, () => `${w()}: ${n()}`, () => `"${w()}"`, () => `${w()}_${w()}`, () => `*${w()}*`, () => `${w()} & ${w()}`,
+      () => `${w()}@${w()}`, () => `${w()}?!`, () => `[${n()}]`, () => `${w()}; ${w()}`, () => `${n()} € `.trim(), () => `${n()}°`];
+    for (let i = 0; i < 40; i++) { const s = adapt(pick(T)()); if (s && /[^\p{L}\p{N} ]/u.test(s)) return { text: s, step: stepW, gap: [1, 2, 1][diff], isText: true }; }
+    return number();
+  }
   let flip = false;
   return function next() {
     switch (stage.mode) {
@@ -763,6 +806,11 @@ function makeGen(stage, diff) {
       case 'custom': return words.length ? wordsPh(words) : letters();
       case 'numbers': return number();
       case 'boss': { const r = Math.random(); return r < 0.4 ? sentence() : r < 0.75 ? wordsPh(capWords) : number(); }
+      case 'symbols': return Math.random() < 0.75 ? symbols() : wordsPh(shortLow.length >= 5 ? shortLow : allWords);
+      case 'long': return longWords.length >= 5 ? { ...wordsPh(longWords), text: pickWord(longWords) } : wordsPh(allWords);
+      case 'twisters': return fromList(TWIST, sentence);
+      case 'sprint': { const r = Math.random(); return r < 0.5 ? sentence() : r < 0.8 ? wordsPh(capWords.length >= 5 ? capWords : allWords) : number(); }
+      case 'master': { const r = Math.random(); return r < 0.22 ? fromList(TWIST, sentence) : r < 0.42 ? sentence() : r < 0.62 ? symbols() : r < 0.82 ? wordsPh(longWords.length >= 5 ? longWords : allWords) : number(); }
     }
   };
 }
@@ -829,6 +877,7 @@ let S = null;
 let menuT = 0;
 
 function startSong(stage) {
+  if (stage === STAGES[0] && P && !P.seenHands && !P.stars[stage.id]) { openHands(stage); return; }
   initAudio();
   if (document.activeElement) document.activeElement.blur();
   const diff = DB.settings.diff, practice = DB.settings.practice;
@@ -1472,7 +1521,8 @@ function renderMap() {
   }
   STAGES.forEach((s, i) => {
     const un = isUnlocked(i), st = P.stars[s.id] || 0, best = P.best[s.id + '_' + DB.settings.diff] || 0, tempo = P.tempo[s.id] || 0;
-    const el = document.createElement('button'); el.className = 'stage' + (un ? '' : ' locked'); el.style.setProperty('--h', s.hue);
+    if (s.pro && !STAGES[i - 1].pro) { const hd = document.createElement('div'); hd.className = 'prohead'; hd.textContent = t('proHead'); box.appendChild(hd); }
+    const el = document.createElement('button'); el.className = 'stage' + (s.pro ? ' pro' : '') + (un ? '' : ' locked'); el.style.setProperty('--h', s.hue);
     el.innerHTML = `<div class="num">${i + 1}</div><div class="st">${s.title}</div><div class="sd">${s.desc}</div><div class="keys">${chipsFor(s)}</div>
       ${tempo ? `<div class="tempo">${t('tempo')} ${sgn(tempo)}%</div>` : ''}
       <div class="sf"><span class="stars">${'★'.repeat(st)}<i>${'★'.repeat(3 - st)}</i></span><span>${best ? '🏆 ' + fmt(best) : ''}</span></div>
@@ -1546,12 +1596,92 @@ addEventListener('keydown', e => {
   } else if (state === 'result') {
     if (e.key === 'Enter') { e.preventDefault(); startSong(S.stage); }
     if (e.key === 'Escape') renderMap();
+  } else if (state === 'hands') {
+    if (e.key === 'Enter') { e.preventDefault(); $('#hGo').click(); }
+    if (e.key === 'Escape') renderMap();
   } else if ((state === 'keys' || state === 'words') && e.key === 'Escape') renderMap();
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
 addEventListener('blur', () => pauseGame());
 /* Kein Browser-Kontextmenü in der App (außer in Textfeldern) */
 addEventListener('contextmenu', e => { if (!/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) e.preventDefault(); });
+
+/* ---------- Fingerhaltung ---------- */
+function keyRect(code, x, y, w) {
+  const u = w / 15, kh = u * 0.86, gap = u * 0.1;
+  for (let ri = 0; ri < KB_ROWS.length; ri++) {
+    let cx = x; const ry = y + ri * (kh + gap);
+    for (const [c, wu] of KB_ROWS[ri]) { if (c === code) return { x: cx, y: ry, w: wu * u - gap, h: kh }; cx += wu * u; }
+  }
+  return null;
+}
+function drawHands(canvas) {
+  const W = 760, H = 330, dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  const c = canvas.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+  const kx = 10, ky = 6, kw = 740;
+  drawKeyboard(c, kx, ky, kw);
+  const tips = HOME_CODES.map((code, l) => { const r = keyRect(code, kx, ky, kw); return { l, x: r.x + r.w / 2, y: r.y + r.h / 2 }; });
+  const sp = keyRect('Space', kx, ky, kw);
+  const base = H - 8;
+  for (const side of [0, 1]) {
+    const f = tips.slice(side * 4, side * 4 + 4);
+    const px = (f[0].x + f[3].x) / 2, pw = Math.abs(f[3].x - f[0].x) + 70;
+    // Handfläche
+    c.save(); c.globalAlpha = 0.9;
+    const g = c.createLinearGradient(0, base - 90, 0, base); g.addColorStop(0, 'rgba(255,214,186,.95)'); g.addColorStop(1, 'rgba(230,170,140,.95)');
+    c.fillStyle = g; c.beginPath(); c.ellipse(px, base - 36, pw / 2, 52, 0, 0, Math.PI * 2); c.fill();
+    // Finger
+    c.lineCap = 'round';
+    for (const t of f) {
+      c.strokeStyle = 'rgba(255,214,186,.95)'; c.lineWidth = 30; c.beginPath(); c.moveTo(t.x, base - 60); c.lineTo(t.x, t.y + 4); c.stroke();
+      c.fillStyle = laneCol(t.l); c.beginPath(); c.arc(t.x, t.y, 13, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke();
+    }
+    // Daumen zur Leertaste
+    const tx = side === 0 ? sp.x + sp.w * 0.3 : sp.x + sp.w * 0.7, ty = sp.y + sp.h / 2;
+    c.strokeStyle = 'rgba(255,214,186,.95)'; c.lineWidth = 30; c.beginPath(); c.moveTo(px + (side === 0 ? pw * 0.3 : -pw * 0.3), base - 40); c.lineTo(tx, ty + 4); c.stroke();
+    c.fillStyle = laneCol(8); c.beginPath(); c.arc(tx, ty, 13, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke();
+    c.restore();
+  }
+  // Huckel auf F und J markieren
+  for (const code of ['KeyF', 'KeyJ']) {
+    const r = keyRect(code, kx, ky, kw);
+    c.strokeStyle = '#ffd23f'; c.lineWidth = 3; c.setLineDash([5, 4]); c.strokeRect(r.x - 3, r.y - 3, r.w + 6, r.h + 6); c.setLineDash([]);
+  }
+}
+let handsNext = null;
+function openHands(stage) { state = 'hands'; handsNext = stage || null; drawHands($('#hKb')); showScreen('scr-hands'); }
+$('#bhands').onclick = () => { initAudio(); sfx.ui(); openHands(null); };
+$('#hBack').onclick = () => { sfx.ui(); renderMap(); };
+$('#hGo').onclick = () => {
+  if (P) { P.seenHands = true; save(); }
+  sfx.ui(); if (handsNext) startSong(handsNext); else startSong(STAGES[0]);
+};
+
+/* ---------- Spielstände sichern & laden ---------- */
+$('#bbackup').onclick = () => {
+  const data = JSON.stringify({ app: 'keyfever', version: 1, saved: new Date().toISOString(), profiles: DB.profiles, customWords: DB.settings.customWords || [] }, null, 1);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+  a.download = 'keyfever-' + new Date().toISOString().slice(0, 10) + '.json';
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+};
+$('#brestore').onclick = () => $('#restorefile').click();
+$('#restorefile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  let d; try { d = JSON.parse(await f.text()); } catch (er) { d = null; }
+  const ok = d && d.app === 'keyfever' && Array.isArray(d.profiles) && d.profiles.every(p => p && typeof p.id === 'string' && typeof p.name === 'string' && p.stars && typeof p.stars === 'object');
+  if (!ok) { alert(t('restoreBad')); return; }
+  if (!confirm(t('restoreConfirm', { n: d.profiles.length }))) return;
+  const clean = p => ({ stars: {}, best: {}, tempo: {}, keys: {}, latency: 0, plays: 0, advanced: false, emoji: EMOJIS[0], color: LANES[0].col, ...p, name: String(p.name).slice(0, 14) });
+  for (const p of d.profiles.map(clean)) {
+    const i = DB.profiles.findIndex(q => q.id === p.id);
+    if (i < 0) DB.profiles.push(p); else if (totalStars(p) >= totalStars(DB.profiles[i])) DB.profiles[i] = p;
+  }
+  if (Array.isArray(d.customWords)) DB.settings.customWords = [...new Set([...(DB.settings.customWords || []), ...d.customWords.map(String)])].slice(0, 200);
+  save(); renderTitle(); alert(t('restoreOk', { n: d.profiles.length }));
+};
 
 /* ---------- Sprache umschalten ---------- */
 function applyLang(lang) {
