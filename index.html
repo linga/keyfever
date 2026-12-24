@@ -93,7 +93,7 @@ textarea:focus{border-color:var(--pink)}
 .tip{font-size:17px;margin:8px 0}
 select{font:inherit;font-weight:700;color:#fff;background:rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.25);border-radius:12px;padding:8px 10px;cursor:pointer}
 select option{background:#1a0840}
-.titlefoot{position:absolute;bottom:16px;left:0;right:0;display:flex;gap:18px;justify-content:center;align-items:center;flex-wrap:wrap;font-size:14px;opacity:.8}
+.titlefoot{margin-top:34px;display:flex;gap:18px;justify-content:center;align-items:center;flex-wrap:wrap;font-size:14px;opacity:.8}
 .titlefoot a{color:#fff;opacity:.8}
 .langsel{display:flex;align-items:center;gap:8px;font-weight:700}
 </style>
@@ -113,7 +113,7 @@ select option{background:#1a0840}
     <div class="titlefoot">
       <label class="langsel"><span data-i18n="lang"></span> <select class="langpick"></select></label>
       <a href="privacy.html" target="_blank" rel="noopener" data-i18n="privacy"></a>
-      <span>Humpert Games</span>
+      <span>Humpert Games · v1.0.1</span>
     </div>
   </section>
 
@@ -1550,6 +1550,8 @@ addEventListener('keydown', e => {
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
 addEventListener('blur', () => pauseGame());
+/* Kein Browser-Kontextmenü in der App (außer in Textfeldern) */
+addEventListener('contextmenu', e => { if (!/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) e.preventDefault(); });
 
 /* ---------- Sprache umschalten ---------- */
 function applyLang(lang) {
