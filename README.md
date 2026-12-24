@@ -37,3 +37,20 @@ In `i18n.js` einen Sprachblock (z. B. `en`) kopieren, Kürzel ändern (z. B. `it
 
 ## Veröffentlichen
 Die Schritt-für-Schritt-Anleitung (GitHub Pages → Microsoft-Konto → PWABuilder → Partner Center) liegt als Dokument „Keyfever im Microsoft Store veröffentlichen“ in Claude.
+
+## Musik (ab v1.2.0)
+- **Die Musik wächst mit:** Schlagzeug und Bass laufen immer. Ab 4 Treffern in Folge werden die Akkorde voll, ab 12 kommt ein Arpeggio dazu, ab 25 eine Gegenmelodie. Im Turbo spielt alles. Ein Fehler macht die Musik kurz dumpf, die Schichten bauen sich danach neu auf.
+- **Liedaufbau:** Strophe und Refrain wechseln alle 8 Takte. Vor dem Refrain gibt es einen Aufbau mit Trommelwirbel und Rauschen, im Refrain sind Bass, Akkorde und Arpeggio heller und schneller.
+- **Eigene Melodie pro Level:** Die Töne beim Treffen folgen einem festen Motiv pro Level, mit eigener Antwort im Refrain. Wer gut trifft, spielt die Melodie.
+- **Instrumente je Stil:** Chill (E-Piano, Marimba), Pop, Disco (Streicher), Rock (verzerrter Lead, Powerchords), Funk (Clavinet), Boss. Dazu Hall und ein Begrenzer gegen Übersteuern.
+
+## Tests
+Automatische Browsertests mit [Playwright](https://playwright.dev) (`tests/keyfever.spec.js`). Sie prüfen alle Sprachen, alle 18 Level auf allen 6 Tastaturlayouts, das Durchspielen jedes Levels, Akzente und tote Tasten, Musik-Schichten, Sichern und Laden, die Darstellung in drei Fenstergrößen, den Offline-Betrieb und die Datenschutzseite.
+
+Auf GitHub laufen sie bei jedem Upload automatisch (Reiter **Actions**). Auf dem eigenen PC (Node.js nötig):
+
+```
+npm install
+npx playwright install chromium
+npm test
+```
