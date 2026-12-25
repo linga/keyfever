@@ -1,64 +1,96 @@
 # Keyfever
 
-Die internationale Version von **Tastenfieber**: ein Tipp-Rhythmusspiel für die ganze Familie, jetzt auf Deutsch, Englisch, Französisch und Spanisch und als installierbare App für den Microsoft Store.
+**English** · [Deutsch](README.de.md) · [Français](README.fr.md) · [Español](README.es.md)
 
-## Starten
-- **Zum Ausprobieren:** `index.html` doppelt anklicken. Es läuft im Browser, ohne Installation.
-- **Als App:** Wenn das Spiel auf GitHub Pages liegt, in Edge die Adresse öffnen und rechts in der Adressleiste auf *App installieren* klicken. Ab dann läuft es auch offline.
+**A colourful typing rhythm game for the whole family.** Letters, words, numbers and punctuation fly in to the beat. Hit them at the right moment, play the melody yourself and learn touch typing along the way.
 
-## Was gegenüber Tastenfieber neu ist
-- **4 Sprachen.** Die Sprache wird beim ersten Start vom System übernommen und lässt sich unten auf dem Startbildschirm oder auf der Levelkarte (🌐) umstellen. Oberfläche, Stufen, Wortlisten, Sätze und Zahlen gibt es in jeder Sprache.
-- **Spanisches Tastaturlayout** (mit Ñ, ¡ und ¿) zusätzlich zu Deutsch, Schweiz, US, UK und Französisch.
-- **Akzente über tote Tasten:** Auf Tastaturen mit ´ ` ^ ¨ kommen auch Wörter wie *plátano*, *prêts* oder *Café* dran (erst ´, dann a). Fehlt ein Zeichen auf der Tastatur, wird es automatisch vereinfacht (é → e). Wer trotzdem den Akzent tippt, bekommt den Treffer.
-- **Stufe 10 je nach Sprache:** Ä Ö Ü ß (DE), Tricky letters Q X Z J (EN), É È À Ç (FR), La Ñ (ES).
-- **Stufe 9 „Große Buchstaben“** nutzt in allen Sprachen zusätzlich Namen, Städte und Länder.
-- **Offline-fähig** (Service Worker) und installierbar (Web-App-Manifest, Icons).
-- **Fingerhaltung:** Vor dem allerersten Level zeigt ein Bild, wo die Finger liegen (später über ✋ auf der Karte).
-- **5 Profi-Level** nach dem Endboss: Sonderzeichen-Sturm, Wortriesen, Zungenbrecher, Tempo-Sprint und Großmeister.
-- **Spielstände sichern und laden** (Startbildschirm unten), z. B. für einen neuen PC. Beim Laden bleiben vorhandene Spieler erhalten.
-- Kleiner Fehler behoben: Im Übungsmodus konnte ein sehr schneller Doppelanschlag eine Taste doppelt zählen.
+Available in German, English, French and Spanish. Runs in any modern browser and installs as an offline app (Microsoft Store via PWA).
 
-Spielstände liegen unter dem Schlüssel `keyfever-v1` und sind getrennt von Tastenfieber.
+▶ **Play:** https://linga.github.io/keyfever/
 
-## Dateien
-| Datei | Inhalt |
-|---|---|
-| `index.html` | das Spiel (Grafik, Musik, Spiellogik) |
-| `i18n.js` | alle Texte und Wortlisten der vier Sprachen |
-| `manifest.webmanifest` | App-Beschreibung für Browser und Store |
-| `sw.js` | Offline-Speicher. **Bei jedem Update `VERSION` hochzählen!** |
-| `privacy.html` | Datenschutzerklärung (vor dem Hochladen Name und E-Mail eintragen) |
-| `icons/` | App-Icons |
-| `screenshots/` | Store-Screenshots, 1366 × 768, je 4 pro Sprache |
-| `STORE-TEXTE.md` | Beschreibungen, Funktionen und Suchbegriffe für den Store |
-| `store/icon-1024.png` | großes Icon für den Store-Eintrag |
-| `docs/VEROEFFENTLICHEN.md` | Schritt-für-Schritt-Anleitung für den Microsoft Store |
-| `tests/` | automatische Browsertests (Playwright) |
-| `tools/make-icons.py` | erzeugt alle Icons neu (`pip install cairocffi`) |
-| `tools/screenshots.mjs` | erzeugt die 16 Store-Screenshots neu (`node tools/screenshots.mjs`) |
-| `tools/hoerprobe.mjs` | nimmt eine Hörprobe eines Levels auf |
+Made by Humpert Games. Keyfever is the international version of our family game *Tastenfieber*.
 
-## Neue Sprache hinzufügen
-In `i18n.js` einen Sprachblock (z. B. `en`) kopieren, Kürzel ändern (z. B. `it`), alle Texte und Wortlisten übersetzen und das Kürzel in `LANG_ORDER` eintragen. Fehlende Texte fallen automatisch auf Englisch zurück.
+## Features
+- **18 levels:** from the first two keys (F and J) to the final boss, followed by 5 pro levels: symbol storm, word giants, tongue twisters, speed sprint and grandmaster.
+- **Finger guidance:** every lane belongs to one finger. An on-screen keyboard shows the next key and which finger to use. Before the very first level, a picture shows where the fingers rest (later via ✋ on the map).
+- **Four languages:** the UI, levels, word lists, sentences, tongue twisters and numbers are all localised. The language is detected automatically and can be switched on the title screen or the map (🌐).
+- **Six keyboard layouts:** German, Swiss, US, UK, French (AZERTY) and Spanish. The system layout is detected automatically where the browser allows it.
+- **Accents and dead keys:** on keyboards with ´ ` ^ ¨, words like *plátano*, *prêts* or *café* appear with their accents (type ´, then a). Characters a keyboard doesn’t have are simplified automatically (é → e), and typing the accent anyway still counts as a hit.
+- **Adaptive:** keys you struggle with come up more often, and the tempo adapts to how well you play.
+- **Family-friendly:** several players with their own stars and high scores, an easy mode you can’t lose, a practice mode without time pressure, and a level for your own family words (names, pets, favourite food).
+- **Save and load progress** as a file (bottom of the title screen), e.g. when moving to a new PC. Existing players are kept when loading.
+- **No ads, no purchases, no account, no data collection.** Everything stays on the device.
 
-## Veröffentlichen
-Schritt für Schritt in `docs/VEROEFFENTLICHEN.md` (GitHub Pages → Microsoft-Konto → PWABuilder → Partner Center).
+## Music
+The music is synthesised live in the browser (Web Audio API). There are no audio files.
+- **It grows with your streak:** drums and bass always play. After 4 hits in a row the chords fill in, at 12 an arpeggio joins, at 25 a counter-melody. In turbo mode everything plays. A mistake briefly muffles the music, and the layers then build up again.
+- **Song structure:** verse and chorus alternate every 8 bars, with a build-up (snare roll and riser) before each chorus.
+- **A melody per level:** hit notes follow a fixed motif for each level, with its own answer in the chorus. If you play well, you play the tune.
+- **Instruments per style:** chill (e-piano, marimba), pop, disco (strings), rock (distorted lead, power chords), funk (clavinet) and boss. Plus reverb and a limiter against clipping.
 
-**Das Repo ist die maßgebliche Quelle.** Änderungen immer hier machen. Der Ordner `projekte\games\keyfever` auf dem PC sollte ein Klon dieses Repos sein (`git clone https://github.com/linga/keyfever`) und per `git pull` aktualisiert werden.
+## Performance
+- Glow effects don’t use the expensive canvas `shadowBlur`. Instead they use soft translucent outlines and glow sprites that are rendered once.
+- The on-screen keyboard is cached as an image, and only the keys that are currently active get redrawn.
+- Gem bodies are pre-rendered per colour, and the number of particles is capped.
+- **Automatic quality:** if the frame rate stays low for a while during play, the game switches once to normal resolution (instead of up to 2× on high-DPI screens) and drops some effects.
 
-## Musik (ab v1.2.0)
-- **Die Musik wächst mit:** Schlagzeug und Bass laufen immer. Ab 4 Treffern in Folge werden die Akkorde voll, ab 12 kommt ein Arpeggio dazu, ab 25 eine Gegenmelodie. Im Turbo spielt alles. Ein Fehler macht die Musik kurz dumpf, die Schichten bauen sich danach neu auf.
-- **Liedaufbau:** Strophe und Refrain wechseln alle 8 Takte. Vor dem Refrain gibt es einen Aufbau mit Trommelwirbel und Rauschen, im Refrain sind Bass, Akkorde und Arpeggio heller und schneller.
-- **Eigene Melodie pro Level:** Die Töne beim Treffen folgen einem festen Motiv pro Level, mit eigener Antwort im Refrain. Wer gut trifft, spielt die Melodie.
-- **Instrumente je Stil:** Chill (E-Piano, Marimba), Pop, Disco (Streicher), Rock (verzerrter Lead, Powerchords), Funk (Clavinet), Boss. Dazu Hall und ein Begrenzer gegen Übersteuern.
+## Running locally
+Double-click `index.html` and the game runs in the browser without installation. For the offline app (service worker) the game must be served over `https://` or from `localhost`, e.g.:
+
+```
+npm install
+npm start          # http://localhost:4173
+```
 
 ## Tests
-Automatische Browsertests mit [Playwright](https://playwright.dev) (`tests/keyfever.spec.js`). Sie prüfen alle Sprachen, alle 18 Level auf allen 6 Tastaturlayouts, das Durchspielen jedes Levels, Akzente und tote Tasten, Musik-Schichten, Sichern und Laden, die Darstellung in drei Fenstergrößen, den Offline-Betrieb und die Datenschutzseite.
+Automated browser tests with [Playwright](https://playwright.dev) in `tests/keyfever.spec.js` (29 tests). They cover:
+- all four languages and all 18 levels on all six keyboard layouts
+- playing through every level
+- accents and dead keys
+- music layers
+- saving and loading progress
+- layout at three window sizes
+- offline mode and the privacy page
 
-Auf GitHub laufen sie bei jedem Upload automatisch (Reiter **Actions**). Auf dem eigenen PC (Node.js nötig):
+They run automatically on GitHub for every push and pull request (**Actions** tab). Locally (Node.js required):
 
 ```
 npm install
 npx playwright install chromium
 npm test
 ```
+
+## Files
+| Path | Contents |
+|---|---|
+| `index.html` | the game (graphics, music, game logic) |
+| `i18n.js` | all texts and word lists for the four languages |
+| `manifest.webmanifest` | app description for browsers and the store |
+| `sw.js` | offline cache. **Bump `VERSION` with every update** (must match the version on the title screen; a test checks this) |
+| `privacy.html` | privacy policy in four languages |
+| `icons/` | app icons |
+| `screenshots/` | store screenshots, 1366 × 768, four per language |
+| `store/icon-1024.png` | large icon for the store listing |
+| `STORE-TEXTE.md` | store descriptions, features and search terms in four languages |
+| `docs/VEROEFFENTLICHEN.md` | step-by-step guide for publishing in the Microsoft Store (German) |
+| `tests/` | browser tests (Playwright) |
+| `tools/make-icons.py` | regenerates all icons (`pip install cairocffi`) |
+| `tools/screenshots.mjs` | regenerates the 16 store screenshots (`node tools/screenshots.mjs`) |
+| `tools/hoerprobe.mjs` | records an audio sample of a level |
+
+Player data is stored in the browser under the key `keyfever-v1`.
+
+## Adding a language
+1. In `i18n.js`, copy a language block (e.g. `en`) and change its code (e.g. `it`).
+2. Translate all texts and word lists.
+3. Add the code to `LANG_ORDER`.
+
+Missing texts fall back to English, and a test checks that every language has every key.
+
+## Publishing
+Step-by-step guide in `docs/VEROEFFENTLICHEN.md`: GitHub Pages → Microsoft developer account → PWABuilder → Partner Center.
+
+**This repository is the source of truth.** Always make changes here. Local copies should be clones (`git clone https://github.com/linga/keyfever`) and kept up to date with `git pull`.
+
+## Contact
+Humpert Games · humpertgames@proton.me · [Privacy policy](https://linga.github.io/keyfever/privacy.html)

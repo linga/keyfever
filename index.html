@@ -121,7 +121,7 @@ select option{background:#1a0840}
       <button class="linkbtn" id="brestore" data-i18n="restore"></button>
       <input type="file" id="restorefile" accept=".json,application/json" hidden>
       <a href="privacy.html" target="_blank" rel="noopener" data-i18n="privacy"></a>
-      <span>Humpert Games · v1.2.0</span>
+      <span>Humpert Games · v1.2.1</span>
     </div>
   </section>
 
@@ -405,13 +405,14 @@ const SPECIAL_LANE = { Backspace: 7, Tab: 0, Enter: 7, Enter2: 7, CapsLock: 0, S
 /* Zeichnet die Tastatur im aktuellen Layout. o.hi = Zeichen, das leuchten soll; o.heat = {code: 0..1}; o.pressed = {code: 0..1}; o.wrongCode */
 function drawKeyboard(c, x, y, w, o = {}) {
   const u = w / 15, kh = u * 0.86, gap = u * 0.1;
+  if (o.cached) return drawKeyboardCached(c, x, y, w, o);
   const hiC = o.hi != null ? codeOf(o.hi) : null;
   const hiShift = o.hi != null && needsShift(o.hi) ? (laneOf(o.hi) < 4 ? 'ShiftRight' : 'ShiftLeft') : null;
   KB_ROWS.forEach((row, ri) => {
     let cx = x; const ry = y + ri * (kh + gap);
     for (const [code, wu, special] of row) {
       const kw = wu * u - gap;
-      if (!code) { cx += wu * u; continue; }
+      if (!code || (o.only && !o.only.has(code))) { cx += wu * u; continue; }
       const isSp = special !== undefined;
       const lane = isSp ? SPECIAL_LANE[code] : CODE_LANE[code];
       const col = laneCol(lane);
@@ -427,7 +428,7 @@ function drawKeyboard(c, x, y, w, o = {}) {
         else c.fillStyle = `hsla(${130 - hv * 130},90%,50%,0.85)`;
         c.fill(); c.strokeStyle = 'rgba(255,255,255,0.25)'; c.lineWidth = 1.5; c.stroke();
       } else {
-        if (isHi) { c.shadowColor = col; c.shadowBlur = 22; c.fillStyle = col; }
+        if (isHi) { c.save(); c.strokeStyle = col; c.lineWidth = 2; softStroke(c, 10, 0.8); c.restore(); c.fillStyle = col; }
         else if (isWr) c.fillStyle = 'rgba(255,60,90,0.9)';
         else c.fillStyle = rgba(col, (!isSp && !base ? 0.04 : 0.13) + pr * 0.5);
         c.fill(); c.shadowBlur = 0;
@@ -1187,10 +1188,45 @@ function layout() {
   L.hw = Math.min(W * 0.37, 500, (L.hitY - L.vpY) * 1.05);
   L.lw = 2 * L.hw / 8;
 }
+/* ---------- Leistung ----------
+   shadowBlur ist im Browser sehr teuer. Leuchten entsteht deshalb aus halbtransparenten,
+   breiteren Konturen oder aus einmal vorgezeichneten Leuchtbildern (Sprites). */
+const Q = { maxDpr: 2, low: false, ema: 16, slowSince: 0 };
+function softStroke(c, width, alpha) {   // aktuellen Pfad mit Leuchtsaum zeichnen
+  const a = c.globalAlpha, lw = c.lineWidth;
+  c.globalAlpha = a * alpha * 0.35; c.lineWidth = lw + width * 1.6; c.stroke();
+  c.globalAlpha = a * alpha * 0.6; c.lineWidth = lw + width * 0.7; c.stroke();
+  c.globalAlpha = a; c.lineWidth = lw; c.stroke();
+}
+function glowFillText(c, txt, x, y, size, glowAlpha = 1) {  // Text mit Leuchtsaum in der Füllfarbe
+  if (!Q.low) {
+    const a = c.globalAlpha; c.lineJoin = 'round'; c.strokeStyle = c.fillStyle;
+    c.globalAlpha = a * 0.22 * glowAlpha; c.lineWidth = size * 0.34; c.strokeText(txt, x, y);
+    c.globalAlpha = a * 0.35 * glowAlpha; c.lineWidth = size * 0.16; c.strokeText(txt, x, y);
+    c.globalAlpha = a;
+  }
+  c.fillText(txt, x, y);
+}
+const GLOW = new Map();
+function glowSprite(col) {   // weicher runder Lichtfleck in einer Farbe, 128×128, einmal erzeugt
+  let cv2 = GLOW.get(col); if (cv2) return cv2;
+  cv2 = document.createElement('canvas'); cv2.width = cv2.height = 128;
+  const c = cv2.getContext('2d'), gr = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, rgba(col, 0.85)); gr.addColorStop(0.45, rgba(col, 0.35)); gr.addColorStop(1, rgba(col, 0));
+  c.fillStyle = gr; c.fillRect(0, 0, 128, 128); GLOW.set(col, cv2); return cv2;
+}
+/* Wird es dauerhaft zu langsam, schaltet das Spiel einmalig auf sparsame Darstellung */
+function watchPerf(dtMs) {
+  if (state !== 'play' || Q.low) return;
+  Q.ema = Q.ema * 0.95 + Math.min(100, dtMs) * 0.05;
+  const now = performance.now();
+  if (Q.ema > 24) { if (!Q.slowSince) Q.slowSince = now; else if (now - Q.slowSince > 2500) { Q.low = true; Q.maxDpr = 1; resize(); } }
+  else Q.slowSince = 0;
+}
 function resize() {
-  DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+  DPR = Math.min(Q.maxDpr, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight;
   cv.width = W * DPR; cv.height = H * DPR; cv.style.width = W + 'px'; cv.style.height = H + 'px';
-  g.setTransform(DPR, 0, 0, DPR, 0, 0); layout();
+  g.setTransform(DPR, 0, 0, DPR, 0, 0); layout(); KBCACHE.key = '';
 }
 addEventListener('resize', resize);
 
@@ -1211,8 +1247,10 @@ function drawBackground(wall, pulse, hue) {
   g.save(); g.beginPath(); g.rect(0, 0, W, hy); g.clip();
   const sg = g.createLinearGradient(0, sy - sr, 0, sy + sr);
   sg.addColorStop(0, `hsl(${hue + 75},100%,70%)`); sg.addColorStop(1, `hsl(${hue + 10},100%,56%)`);
-  g.shadowColor = `hsl(${hue + 40},100%,60%)`; g.shadowBlur = 40 + pulse * 40;
-  g.fillStyle = sg; g.beginPath(); g.arc(sx, sy, sr, 0, TAU); g.fill(); g.shadowBlur = 0;
+  const halo = g.createRadialGradient(sx, sy, sr * 0.85, sx, sy, sr * (1.45 + pulse * 0.2));
+  halo.addColorStop(0, `hsla(${hue + 40},100%,60%,0.55)`); halo.addColorStop(1, `hsla(${hue + 40},100%,60%,0)`);
+  g.fillStyle = halo; g.beginPath(); g.arc(sx, sy, sr * 1.7, 0, TAU); g.fill();
+  g.fillStyle = sg; g.beginPath(); g.arc(sx, sy, sr, 0, TAU); g.fill();
   g.fillStyle = sky;
   const sp = sr * 0.15;
   for (let i = 0; i < 8; i++) { const yy = sy + sr * 0.05 + i * sp + (wall * 14) % sp; g.fillRect(sx - sr - 2, yy, sr * 2 + 4, 1.5 + i * 1.5); }
@@ -1278,21 +1316,19 @@ function drawHighway(st, hue, pulse, wall) {
   }
   // Ränder
   const ec = S.turboOn ? `hsl(${(wall * 240) % 360},100%,62%)` : `hsl(${hue + 180},100%,66%)`;
-  g.strokeStyle = ec; g.lineWidth = 3; g.shadowColor = ec; g.shadowBlur = 14 + pulse * 10;
-  for (const s of [-1, 1]) { g.beginPath(); g.moveTo(X(s * hw, uN), Y(uN)); g.lineTo(X(s * hw, uF), Y(uF)); g.stroke(); }
-  g.shadowBlur = 0;
+  g.strokeStyle = ec; g.lineWidth = 3;
+  for (const s of [-1, 1]) { g.beginPath(); g.moveTo(X(s * hw, uN), Y(uN)); g.lineTo(X(s * hw, uF), Y(uF)); softStroke(g, 8 + pulse * 6, 1); }
   // Trefferlinie & Pads
   g.strokeStyle = `rgba(255,255,255,${0.6 + pulse * 0.3})`; g.lineWidth = 3;
   g.beginPath(); g.moveTo(X(-hw, 0), L.hitY); g.lineTo(X(hw, 0), L.hitY); g.stroke();
   const r0 = lw * 0.42;
   for (let l = 0; l < 8; l++) {
     const x = L.cx + laneX(l), col = LANES[l].col, pr = S.press[l];
-    g.save();
-    g.shadowColor = col; g.shadowBlur = 10 + pr * 25;
+    const gs = r0 * (2.4 + pr * 1.2);
+    g.globalAlpha = 0.28 + pr * 0.7; g.drawImage(glowSprite(col), x - gs, L.hitY - gs, gs * 2, gs * 2); g.globalAlpha = 1;
     gemPath(x, L.hitY, r0 * (1 + pr * 0.12));
     g.fillStyle = rgba(col, 0.12 + pr * 0.55); g.fill();
     g.strokeStyle = col; g.lineWidth = 3; g.stroke();
-    g.restore();
     g.fillStyle = rgba(col, 0.75); g.font = `800 ${r0 * 0.7}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(keyLabel(HOME_CODES[l]), x, L.hitY + 1);
   }
@@ -1302,15 +1338,25 @@ function gemPath(x, y, r) {
   for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; const px = x + Math.cos(a) * r, py = y + Math.sin(a) * r * 0.9; i ? g.lineTo(px, py) : g.moveTo(px, py); }
   g.closePath();
 }
+/* Edelstein-Körper (Verlauf + weißer Rand) einmal pro Farbe vorzeichnen, Radius 48 auf 128×128 */
+const GEMS = new Map();
+function gemSprite(col) {
+  let cv2 = GEMS.get(col); if (cv2) return cv2;
+  cv2 = document.createElement('canvas'); cv2.width = cv2.height = 128;
+  const c = cv2.getContext('2d'), r = 48, x = 64, y = 64;
+  const bg = c.createLinearGradient(x, y - r, x, y + r);
+  bg.addColorStop(0, '#ffffff'); bg.addColorStop(0.3, col); bg.addColorStop(1, shade(col, 0.45));
+  c.beginPath();
+  for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; const px = x + Math.cos(a) * r, py = y + Math.sin(a) * r * 0.9; i ? c.lineTo(px, py) : c.moveTo(px, py); }
+  c.closePath(); c.fillStyle = bg; c.fill();
+  c.strokeStyle = 'rgba(255,255,255,0.9)'; c.lineWidth = r * 0.08; c.stroke();
+  GEMS.set(col, cv2); return cv2;
+}
 function drawGem(x, y, r, col, ch, alpha, isNext, pulse) {
   g.globalAlpha = alpha;
-  const gl = g.createRadialGradient(x, y, r * 0.2, x, y, r * 2);
-  gl.addColorStop(0, rgba(col, 0.5)); gl.addColorStop(1, rgba(col, 0));
-  g.fillStyle = gl; g.beginPath(); g.arc(x, y, r * 2, 0, TAU); g.fill();
-  const bg = g.createLinearGradient(x, y - r, x, y + r);
-  bg.addColorStop(0, '#ffffff'); bg.addColorStop(0.3, col); bg.addColorStop(1, shade(col, 0.45));
-  gemPath(x, y, r); g.fillStyle = bg; g.fill();
-  g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = Math.max(1, r * 0.08); g.stroke();
+  if (!Q.low) { const a = g.globalAlpha; g.globalAlpha = a * 0.6; g.drawImage(glowSprite(col), x - r * 2, y - r * 2, r * 4, r * 4); g.globalAlpha = a; }
+  const gs = gemSprite(col), k = r / 48;
+  g.drawImage(gs, x - 64 * k, y - 64 * k, 128 * k, 128 * k);
   if (isNext) {
     g.strokeStyle = `rgba(255,255,255,${0.5 + pulse * 0.5})`; g.lineWidth = Math.max(2, r * 0.1);
     gemPath(x, y, r * 1.25); g.stroke();
@@ -1326,10 +1372,10 @@ function drawGem(x, y, r, col, ch, alpha, isNext, pulse) {
 function drawSpace(u, alpha, isNext, pulse) {
   const y = Y(u), pp = Pp(u), x1 = X(-L.hw, u), x2 = X(L.hw, u), th = Math.max(4, L.lw * 0.32 * pp);
   g.globalAlpha = alpha; g.save();
-  g.shadowColor = '#ffffff'; g.shadowBlur = 16;
   const sg = g.createLinearGradient(x1, 0, x2, 0);
   sg.addColorStop(0, 'rgba(255,255,255,0.4)'); sg.addColorStop(0.5, '#ffffff'); sg.addColorStop(1, 'rgba(255,255,255,0.4)');
-  rr(g, x1 + 4 * pp, y - th / 2, x2 - x1 - 8 * pp, th, th / 2); g.fillStyle = sg; g.fill();
+  rr(g, x1 + 4 * pp, y - th / 2, x2 - x1 - 8 * pp, th, th / 2);
+  g.strokeStyle = '#ffffff'; g.lineWidth = 1; if (!Q.low) softStroke(g, 10, 0.5); g.fillStyle = sg; g.fill();
   if (isNext) { g.strokeStyle = `rgba(255,210,63,${0.5 + pulse * 0.5})`; g.lineWidth = 3; g.stroke(); }
   g.restore();
   if (pp > 0.35) { g.fillStyle = '#14032b'; g.font = `900 ${th * 0.75}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t('SPACE'), L.cx, y + 1); }
@@ -1384,6 +1430,7 @@ function drawNotes(st, pulse) {
 function drawFx(dt) {
   for (const p of S.particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 900 * dt; p.life -= dt; }
   S.particles = S.particles.filter(p => p.life > 0);
+  const maxP = Q.low ? 90 : 240; if (S.particles.length > maxP) S.particles.splice(0, S.particles.length - maxP);
   g.globalCompositeOperation = 'lighter';
   for (const p of S.particles) { g.globalAlpha = clamp(p.life / p.max, 0, 1); g.fillStyle = p.col; g.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size); }
   g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
@@ -1393,13 +1440,14 @@ function drawFx(dt) {
   for (const t of S.texts) {
     const a = clamp(t.life / t.max * 2, 0, 1); const sc = t.big ? 1 + (1 - t.life / t.max) * 0.15 : 1;
     g.globalAlpha = a; g.font = `900 ${t.size * sc}px ${FONT}`;
-    g.shadowColor = t.col; g.shadowBlur = 14; g.fillStyle = t.col; g.fillText(t.txt, t.x, t.y);
+    g.fillStyle = t.col; glowFillText(g, t.txt, t.x, t.y, t.size * sc);
   }
-  g.shadowBlur = 0; g.globalAlpha = 1;
+  g.globalAlpha = 1;
 }
 function glowText(txt, x, y, size, col, glow, align = 'left') {
   g.font = `900 ${size}px ${FONT}`; g.textAlign = align; g.textBaseline = 'alphabetic';
-  g.shadowColor = glow; g.shadowBlur = 16; g.fillStyle = col; g.fillText(txt, x, y); g.shadowBlur = 0;
+  if (!Q.low) { g.lineJoin = 'round'; g.strokeStyle = glow; const a = g.globalAlpha; g.globalAlpha = a * 0.3; g.lineWidth = size * 0.3; g.strokeText(txt, x, y); g.globalAlpha = a; }
+  g.fillStyle = col; g.fillText(txt, x, y);
 }
 function drawHUD(wall, pulse) {
   const pad = 22;
@@ -1428,12 +1476,12 @@ function drawHUD(wall, pulse) {
   if (!S.practice) {
     rr(g, ex, by, bw, bh, 8); g.fillStyle = 'rgba(0,0,0,0.5)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 2; g.stroke();
     const eh = bh * S.energy, ecol = S.energy > 0.5 ? '#2bff88' : S.energy > 0.25 ? '#ffd23f' : '#ff4b6b';
-    g.save(); g.shadowColor = ecol; g.shadowBlur = 12; rr(g, ex + 3, by + bh - eh + 3, bw - 6, Math.max(0, eh - 6), 5); g.fillStyle = ecol; g.fill(); g.restore();
+    g.save(); rr(g, ex + 3, by + bh - eh + 3, bw - 6, Math.max(0, eh - 6), 5); g.strokeStyle = ecol; g.lineWidth = 1; softStroke(g, 6, 0.6); g.fillStyle = ecol; g.fill(); g.restore();
     g.font = `800 13px ${FONT}`; g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText('⚡', ex + bw / 2, by - 12);
   }
   rr(g, tx, by, bw, bh, 8); g.fillStyle = 'rgba(0,0,0,0.5)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 2; g.stroke();
   const th = bh * S.turbo, tcol = S.turboOn ? `hsl(${(wall * 300) % 360},100%,60%)` : '#19d3ff';
-  g.save(); g.shadowColor = tcol; g.shadowBlur = 14; rr(g, tx + 3, by + bh - th + 3, bw - 6, Math.max(0, th - 6), 5); g.fillStyle = tcol; g.fill(); g.restore();
+  g.save(); rr(g, tx + 3, by + bh - th + 3, bw - 6, Math.max(0, th - 6), 5); g.strokeStyle = tcol; g.lineWidth = 1; softStroke(g, 6, 0.6); g.fillStyle = tcol; g.fill(); g.restore();
   g.fillStyle = 'rgba(255,255,255,0.5)'; g.fillRect(tx - 3, by + bh * 0.5, bw + 6, 2);
   g.font = `800 13px ${FONT}`; g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText('🔥', tx + bw / 2, by - 12);
   if (S.turbo >= 0.5 && !S.turboOn && Math.sin(wall * 8) > 0) { g.font = `900 15px ${FONT}`; g.fillStyle = '#19d3ff'; g.fillText('ENTER!', tx + bw / 2, by - 32); }
@@ -1451,12 +1499,34 @@ function drawHUD(wall, pulse) {
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t('caps'), W / 2, 81); g.restore();
   }
 }
+/* Die Tastatur ändert sich kaum: Grundbild einmal zeichnen, pro Bild nur aktive Tasten darüber */
+const KBCACHE = { key: '', cv: null, kh: 0 };
+function drawKeyboardCached(c, x, y, w, o) {
+  const sig = [w, DPR, LANG, KB.id, Object.values(KB.base).join('')].join('|');
+  const u = w / 15, pad = u * 0.6;
+  if (KBCACHE.key !== sig) {
+    const cv2 = KBCACHE.cv || document.createElement('canvas');
+    const hgt = (u * 0.86 + u * 0.1) * KB_ROWS.length + pad * 2;
+    cv2.width = Math.ceil((w + pad * 2) * DPR); cv2.height = Math.ceil(hgt * DPR);
+    const cc = cv2.getContext('2d'); cc.setTransform(DPR, 0, 0, DPR, 0, 0); cc.clearRect(0, 0, w + pad * 2, hgt);
+    KBCACHE.kh = drawKeyboard(cc, pad, pad, w, {});
+    KBCACHE.cv = cv2; KBCACHE.key = sig; KBCACHE.pad = pad;
+  }
+  const p2 = KBCACHE.pad;
+  c.drawImage(KBCACHE.cv, x - p2, y - p2, KBCACHE.cv.width / DPR, KBCACHE.cv.height / DPR);
+  const only = new Set();
+  if (o.hi != null) { const hc = codeOf(o.hi); if (hc) only.add(hc); if (needsShift(o.hi)) only.add(laneOf(o.hi) < 4 ? 'ShiftRight' : 'ShiftLeft'); }
+  if (o.wrongCode) only.add(o.wrongCode);
+  if (o.pressed) for (const k in o.pressed) if (o.pressed[k] > 0.02) only.add(k);
+  if (only.size) drawKeyboard(c, x, y, w, { ...o, cached: false, only });
+  return KBCACHE.kh;
+}
 function drawKbPanel(pulse) {
   rr(g, L.kbX - 18, L.kbY - 12, L.kbW + 36, L.kbH + 30, 20);
   g.fillStyle = 'rgba(6,0,20,0.82)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,0.12)'; g.lineWidth = 1.5; g.stroke();
   const next = S.notes[S.hitIdx];
   const showNext = next && (next.t - S.songTime) / S.look < 1.1;
-  const kh = drawKeyboard(g, L.kbX, L.kbY, L.kbW, { hi: showNext ? next.ch : null, pressed: S.kbPress, wrongCode: S.wrongFlash && S.wrongFlash.code });
+  const kh = drawKeyboard(g, L.kbX, L.kbY, L.kbW, { cached: true, hi: showNext ? next.ch : null, pressed: S.kbPress, wrongCode: S.wrongFlash && S.wrongFlash.code });
   if (showNext) {
     const txt = (next.ch === ' ' ? t('space') : next.ch) + '  →  ' + fingerText(next.ch);
     g.font = `800 ${Math.max(13, L.kbW * 0.022)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -1851,6 +1921,7 @@ document.querySelectorAll('.langpick').forEach(sel => sel.onchange = () => {
 /* ---------- Hauptschleife ---------- */
 let last = performance.now();
 function frame(now) {
+  watchPerf(now - last);
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   const wall = now / 1000;
   if (state === 'play') updatePlay(dt);

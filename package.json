@@ -1,6 +1,6 @@
 {
   "name": "keyfever",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "description": "Keyfever – Tipp-Rhythmusspiel von Humpert Games",
   "scripts": {
