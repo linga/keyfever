@@ -31,12 +31,20 @@ Spielstände liegen unter dem Schlüssel `keyfever-v1` und sind getrennt von Tas
 | `icons/` | App-Icons |
 | `screenshots/` | Store-Screenshots, 1366 × 768, je 4 pro Sprache |
 | `STORE-TEXTE.md` | Beschreibungen, Funktionen und Suchbegriffe für den Store |
+| `store/icon-1024.png` | großes Icon für den Store-Eintrag |
+| `docs/VEROEFFENTLICHEN.md` | Schritt-für-Schritt-Anleitung für den Microsoft Store |
+| `tests/` | automatische Browsertests (Playwright) |
+| `tools/make-icons.py` | erzeugt alle Icons neu (`pip install cairocffi`) |
+| `tools/screenshots.mjs` | erzeugt die 16 Store-Screenshots neu (`node tools/screenshots.mjs`) |
+| `tools/hoerprobe.mjs` | nimmt eine Hörprobe eines Levels auf |
 
 ## Neue Sprache hinzufügen
 In `i18n.js` einen Sprachblock (z. B. `en`) kopieren, Kürzel ändern (z. B. `it`), alle Texte und Wortlisten übersetzen und das Kürzel in `LANG_ORDER` eintragen. Fehlende Texte fallen automatisch auf Englisch zurück.
 
 ## Veröffentlichen
-Die Schritt-für-Schritt-Anleitung (GitHub Pages → Microsoft-Konto → PWABuilder → Partner Center) liegt als Dokument „Keyfever im Microsoft Store veröffentlichen“ in Claude.
+Schritt für Schritt in `docs/VEROEFFENTLICHEN.md` (GitHub Pages → Microsoft-Konto → PWABuilder → Partner Center).
+
+**Das Repo ist die maßgebliche Quelle.** Änderungen immer hier machen. Der Ordner `projekte\games\keyfever` auf dem PC sollte ein Klon dieses Repos sein (`git clone https://github.com/linga/keyfever`) und per `git pull` aktualisiert werden.
 
 ## Musik (ab v1.2.0)
 - **Die Musik wächst mit:** Schlagzeug und Bass laufen immer. Ab 4 Treffern in Folge werden die Akkorde voll, ab 12 kommt ein Arpeggio dazu, ab 25 eine Gegenmelodie. Im Turbo spielt alles. Ein Fehler macht die Musik kurz dumpf, die Schichten bauen sich danach neu auf.
