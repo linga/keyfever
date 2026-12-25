@@ -43,7 +43,7 @@ npm start          # http://localhost:4173
 ```
 
 ## Tests
-Tests automatisés dans le navigateur avec [Playwright](https://playwright.dev) dans `tests/keyfever.spec.js` (29 tests). Ils couvrent :
+Tests automatisés dans le navigateur avec [Playwright](https://playwright.dev) dans `tests/keyfever.spec.js` (31 tests). Ils couvrent :
 - les quatre langues et les 18 niveaux sur les six dispositions de clavier
 - le jeu complet de chaque niveau
 - les accents et les touches mortes

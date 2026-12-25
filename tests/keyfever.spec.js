@@ -242,6 +242,36 @@ test.describe('Spielmechanik und Musik', () => {
     expect(f).toBeLessThan(5000);
   });
 
+  test('Audio eines Liedes wird beim Wechsel und beim Beenden abgebaut', async ({ page }) => {
+    await openGame(page, { profile: true });
+    const r = await page.evaluate(async () => {
+      startSong(STAGES[1]); const a = S;
+      startSong(STAGES[2]); const b = S;
+      quitSong();
+      return { aReleased: !!a.released, bReleased: !!b.released, aOtherBus: a.bus !== b.bus };
+    });
+    expect(r).toEqual({ aReleased: true, bReleased: true, aOtherBus: true });
+  });
+
+  test('Langzeit: 12 Lieder hintereinander ohne Fehler, Spielstand bleibt klein', async ({ page }) => {
+    test.setTimeout(180_000);
+    const errors = await openGame(page, { profile: true });
+    for (let i = 0; i < 12; i++) {
+      await page.evaluate(i => { DB.settings.practice = false; startSong(STAGES[i % STAGES.length]); }, i);
+      await page.evaluate(async () => {
+        const jumpTo = t => { S.startAudio = AU.ctx.currentTime - outLat() - t; S.songTime = t; };
+        for (const n of S.notes) { if (state !== 'play') break; if (!n.judged) { jumpTo(n.t); pressKey(n.ch, codeOf(n.ch)); } }
+        jumpTo(S.endT + 0.5); for (let k = 0; k < 200 && state === 'play'; k++) await new Promise(r => setTimeout(r, 20));
+      });
+      if (i % 2) await page.evaluate(() => renderMap());
+    }
+    const r = await page.evaluate(() => ({ particles: S.particles.length, saveKB: JSON.stringify(localStorage).length / 1024, sprites: GLOW.size + GEMS.size }));
+    expect(r.particles).toBeLessThanOrEqual(240);
+    expect(r.saveKB).toBeLessThan(50);
+    expect(r.sprites).toBeLessThan(40);
+    expect(errors).toEqual([]);
+  });
+
   test('jedes Level hat eine feste Melodie (gleich bei jedem Start)', async ({ page }) => {
     await openGame(page, { profile: true });
     const same = await page.evaluate(() => {

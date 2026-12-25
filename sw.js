@@ -1,5 +1,5 @@
 /* Keyfever – Offline-Speicher. Bei jeder Änderung am Spiel VERSION erhöhen. */
-const VERSION = 'keyfever-1.2.1';
+const VERSION = 'keyfever-1.2.2';
 const FILES = ['./', 'index.html', 'i18n.js', 'manifest.webmanifest', 'privacy.html',
   'icons/icon-48.png', 'icons/icon-96.png', 'icons/icon-144.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'icons/maskable-192.png', 'icons/maskable-512.png'];
